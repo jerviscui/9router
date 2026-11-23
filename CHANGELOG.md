@@ -1,3 +1,8 @@
+# Unreleased
+
+## Fixes
+- **CodeBuddy CN**: preserve system prompt content instead of rewriting it; keep normalizing the `developer` role to `system`.
+
 # v0.5.131 (2026-12-09)
 
 ## Features
