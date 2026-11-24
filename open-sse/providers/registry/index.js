@@ -154,6 +154,7 @@ import p157 from "./deeprelay.js";
 import p158 from "./qwencloud.js";
 import desearch from "./desearch.js";
 import p159 from "./qwenwork.js";
+import p160 from "./qwenwork-enterprise.js";
 export default [
   p0,
   p1,
@@ -308,4 +309,5 @@ export default [
   p158,
   desearch,
   p159,
+  p160,
 ];
