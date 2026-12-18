@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import PropTypes from "prop-types";
 import { Badge, Button, Input, Modal, Select, Toggle } from "@/shared/components";
+import PricingProviderSelect from "./PricingProviderSelect";
 
 const VARIANT_CONFIG = {
   openai: {
@@ -39,6 +40,7 @@ function AddCompatibleModal({ variant, isOpen, onClose, onCreated }) {
   const initialFormData = () => ({
     name: "",
     prefix: "",
+    pricingProvider: "",
     ...(config.hasApiType ? { apiType: "chat", forceStream: false } : {}),
     baseUrl: config.defaultBaseUrl,
   });
@@ -71,6 +73,7 @@ function AddCompatibleModal({ variant, isOpen, onClose, onCreated }) {
         body: JSON.stringify({
           name: formData.name,
           prefix: formData.prefix,
+          pricingProvider: formData.pricingProvider || "",
           ...(config.hasApiType
             ? { apiType: formData.apiType, forceStream: formData.forceStream === true }
             : {}),
@@ -166,6 +169,11 @@ function AddCompatibleModal({ variant, isOpen, onClose, onCreated }) {
           onChange={(e) => setFormData({ ...formData, baseUrl: e.target.value })}
           placeholder={config.defaultBaseUrl}
           hint={config.baseUrlHint}
+        />
+        <PricingProviderSelect
+          isOpen={isOpen}
+          value={formData.pricingProvider}
+          onChange={(pricingProvider) => setFormData((prev) => ({ ...prev, pricingProvider }))}
         />
         {config.hasApiType && (
           <Toggle

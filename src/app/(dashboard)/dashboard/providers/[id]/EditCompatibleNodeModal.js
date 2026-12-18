@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import PropTypes from "prop-types";
 import { Button, Badge, Input, Modal, Select, Toggle } from "@/shared/components";
+import PricingProviderSelect from "../components/PricingProviderSelect";
 
 export default function EditCompatibleNodeModal({ isOpen, node, onSave, onClose, isAnthropic }) {
   const [formData, setFormData] = useState({
@@ -11,6 +12,7 @@ export default function EditCompatibleNodeModal({ isOpen, node, onSave, onClose,
     apiType: "chat",
     baseUrl: "https://api.openai.com/v1",
     forceStream: false,
+    pricingProvider: "",
   });
   const [saving, setSaving] = useState(false);
   const [checkKey, setCheckKey] = useState("");
@@ -26,6 +28,7 @@ export default function EditCompatibleNodeModal({ isOpen, node, onSave, onClose,
         apiType: node.apiType || "chat",
         baseUrl: node.baseUrl || (isAnthropic ? "https://api.anthropic.com/v1" : "https://api.openai.com/v1"),
         forceStream: node.forceStream === true,
+        pricingProvider: node.pricingProvider || "",
       });
     }
   }, [node, isAnthropic]);
@@ -43,6 +46,7 @@ export default function EditCompatibleNodeModal({ isOpen, node, onSave, onClose,
         name: formData.name,
         prefix: formData.prefix,
         baseUrl: formData.baseUrl,
+        pricingProvider: formData.pricingProvider || "",
       };
       if (!isAnthropic) {
         payload.apiType = formData.apiType;
@@ -110,6 +114,11 @@ export default function EditCompatibleNodeModal({ isOpen, node, onSave, onClose,
           placeholder={isAnthropic ? "https://api.anthropic.com/v1" : "https://api.openai.com/v1"}
           hint={`Use the base URL (ending in /v1) for your ${isAnthropic ? "Anthropic" : "OpenAI"}-compatible API.`}
         />
+        <PricingProviderSelect
+          isOpen={isOpen}
+          value={formData.pricingProvider}
+          onChange={(pricingProvider) => setFormData((prev) => ({ ...prev, pricingProvider }))}
+        />
         {!isAnthropic && (
           <Toggle
             checked={!!formData.forceStream}
@@ -167,6 +176,7 @@ EditCompatibleNodeModal.propTypes = {
     apiType: PropTypes.string,
     baseUrl: PropTypes.string,
     forceStream: PropTypes.bool,
+    pricingProvider: PropTypes.string,
   }),
   onSave: PropTypes.func.isRequired,
   onClose: PropTypes.func.isRequired,
