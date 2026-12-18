@@ -24,6 +24,10 @@ const upstream = {
     modalities: { input: ["text", "pdf"] },
     limit: { context: 1050000, output: 128000 },
   } } },
+  openrouter: { models: { "typesafe/jev-1.13": {
+    type: "decision",
+    cost: { input: 0.042, output: 0 },
+  } } },
 };
 // The registry snapshot the sync feeds build(): local ids, with the capabilities
 // the tables resolve on their own.
@@ -42,7 +46,7 @@ beforeAll(async () => {
   // rather than skip every case below
   expect(typeof build).toBe("function");
   const { models, providers, prices } = build(upstream, entries);
-  fs.writeFileSync(catalogFile, JSON.stringify({ v: 3, models, providers, prices }));
+  fs.writeFileSync(catalogFile, JSON.stringify({ v: 4, models, providers, prices }));
   ({ getCatalogModalities, getCatalogLimits, getCatalogPricing, invalidateCatalog } = await import("../../open-sse/providers/catalogOverride.js"));
   capabilities = await import("../../open-sse/providers/capabilities.js");
 });
@@ -198,8 +202,10 @@ describe("catalog schema", () => {
     startModelCatalogSync();   // picks the file's etag + schema version back up
 
     const sent = [];
+    const urls = [];
     const realFetch = globalThis.fetch;
-    globalThis.fetch = async (_url, options) => {
+    globalThis.fetch = async (url, options) => {
+      urls.push(String(url));
       sent.push(options?.headers || {});
       return { ok: true, status: 200, headers: new Map([["etag", 'W/"new"']]), json: async () => upstream };
     };
@@ -209,9 +215,12 @@ describe("catalog schema", () => {
       globalThis.fetch = realFetch;
     }
     expect(sent[0]["if-none-match"]).toBeUndefined();
+    expect(urls[0]).toBe("https://models.dev/api.json?type=all");
     const written = JSON.parse(fs.readFileSync(catalogFile, "utf8"));
-    expect(written.v).toBe(3);
+    expect(written.v).toBe(4);
     expect(written.models["glm:glm-4.6v"]).toEqual({ vision: true });
+    expect(getCatalogPricing("openrouter", "typesafe/jev-1.13"))
+      .toMatchObject({ input: 0.042, output: 0 });
   });
 
   it("asks upstream for a 304 once the file is current", async () => {
