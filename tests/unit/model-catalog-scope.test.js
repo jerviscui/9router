@@ -38,7 +38,7 @@ const entries = [
   { provider: "kimi", model: "kimi-k3", current: { contextWindow: 128000, maxOutput: 32000 } },
 ];
 
-let build, getCatalogModalities, getCatalogLimits, getCatalogPricing, invalidateCatalog, syncModelCatalog, startModelCatalogSync, capabilities;
+let build, getCatalogModalities, getCatalogLimits, getCatalogPricing, invalidateCatalog, syncModelCatalog, startModelCatalogSync, capabilities, resolveCatalogPricing;
 
 beforeAll(async () => {
   ({ build, syncModelCatalog, startModelCatalogSync } = await import("../../src/lib/modelCatalog/sync.js"));
@@ -48,6 +48,7 @@ beforeAll(async () => {
   const { models, providers, prices } = build(upstream, entries);
   fs.writeFileSync(catalogFile, JSON.stringify({ v: 4, models, providers, prices }));
   ({ getCatalogModalities, getCatalogLimits, getCatalogPricing, invalidateCatalog } = await import("../../open-sse/providers/catalogOverride.js"));
+  ({ resolveCatalogPricing } = await import("../../open-sse/providers/pricingSources.js"));
   capabilities = await import("../../open-sse/providers/capabilities.js");
 });
 
@@ -57,8 +58,11 @@ afterAll(() => {
 
 describe("model catalog", () => {
   it("uses OpenAI list prices for Codex without borrowing OpenAI capabilities", () => {
-    expect(getCatalogPricing("codex", "gpt-6.2-sol")).toMatchObject({ input: 2, output: 10 });
-    expect(getCatalogPricing("codex", "gpt-6.2-sol[1m]")).toMatchObject({ input: 2, output: 10 });
+    expect(resolveCatalogPricing("codex", "gpt-6.2-sol")).toMatchObject({ input: 2, output: 10 });
+    expect(resolveCatalogPricing("codex", "gpt-6.2-sol[1m]")).toMatchObject({ input: 2, output: 10 });
+    expect(resolveCatalogPricing("unrelated", "unknown-model")).toBeNull();
+    // Provider pricing policy is separate from the raw catalog reader.
+    expect(getCatalogPricing("codex", "gpt-6.2-sol")).toBeNull();
     expect(getCatalogPricing("unrelated", "gpt-6.2-sol")).toBeNull();
     expect(getCatalogModalities("codex", "gpt-6.2-sol")).toBeNull();
     expect(getCatalogLimits("codex", "gpt-6.2-sol")).toBeNull();
